@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+/* 클래스 기반 다크모드: <html class="dark"> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f5f9ff;
+  --surface: #ffffff;
+  --surface-2: #eaf3ff;
+  --border: #d4e4f7;
+  --text: #1e2b3c;
+  --muted: #5f7189;
+  --accent: #4a90d9;
+  --accent-soft: #dbeafe;
+
+  /* MARC 필드 그룹 색상 (0XX ~ 9XX) */
+  --grp-0: #6b7a90; /* 제어·번호·부호 */
+  --grp-1: #3a8fd6; /* 기본표목 */
+  --grp-2: #5b6fd8; /* 서명·판·발행 */
+  --grp-3: #2a9d8f; /* 형태 */
+  --grp-4: #1f9bb5; /* 총서 */
+  --grp-5: #8b6cd6; /* 주기 */
+  --grp-6: #d46a9a; /* 주제 */
+  --grp-7: #c98a2b; /* 부출·연관 */
+  --grp-8: #5a9e4b; /* 총서부출 */
+  --grp-9: #8a8f98; /* 로컬 */
+
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0f1724;
+  --surface: #162133;
+  --surface-2: #1c2a40;
+  --border: #2a3b55;
+  --text: #e3ecf8;
+  --muted: #93a4bc;
+  --accent: #7fb6f0;
+  --accent-soft: #1e3350;
+
+  --grp-0: #a3b1c4;
+  --grp-1: #7fb6f0;
+  --grp-2: #9aa8f0;
+  --grp-3: #6cc7bb;
+  --grp-4: #6cc8dd;
+  --grp-5: #b9a3ef;
+  --grp-6: #ee9cc0;
+  --grp-7: #e8b866;
+  --grp-8: #93cc84;
+  --grp-9: #b3b8c0;
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+
+  --color-grp-0: var(--grp-0);
+  --color-grp-1: var(--grp-1);
+  --color-grp-2: var(--grp-2);
+  --color-grp-3: var(--grp-3);
+  --color-grp-4: var(--grp-4);
+  --color-grp-5: var(--grp-5);
+  --color-grp-6: var(--grp-6);
+  --color-grp-7: var(--grp-7);
+  --color-grp-8: var(--grp-8);
+  --color-grp-9: var(--grp-9);
+
+  --font-sans:
+    "Pretendard Variable", Pretendard, system-ui, -apple-system, sans-serif;
+  --font-mono: "D2Coding", "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
