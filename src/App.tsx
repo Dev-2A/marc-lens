@@ -1,35 +1,15 @@
-import { Moon, ScanSearch, Sun } from "lucide-react";
+import { useState } from "react";
+import { FileText, Moon, ScanSearch, Sun } from "lucide-react";
 import { useUiStore } from "@/store/uiStore";
-import { FIELD_GROUPS, getFieldGroup } from "@/core/marc/fieldGroups";
-
-// 토큰 점검용 임시 샘플 (가상의 도서)
-const SAMPLE_LINES = [
-  {
-    tag: "245",
-    ind: "10",
-    data: "▼a마크 렌즈 입문 :▼b서지 레코드 읽는 법 /▼d김사서 지음",
-  },
-  { tag: "260", ind: "  ", data: "▼a서울 :▼b파스텔북스,▼c2026" },
-  { tag: "300", ind: "  ", data: "▼a215 p. :▼b삽화 ;▼c23 cm" },
-  { tag: "653", ind: "  ", data: "▼a목록법▼a서지학" },
-  { tag: "700", ind: "1 ", data: "▼a이편집" },
-];
-
-function renderSubfields(data: string) {
-  return data
-    .split("▼")
-    .filter(Boolean)
-    .map((chunk, i) => (
-      <span key={i}>
-        <span className="font-bold text-accent">▼{chunk.charAt(0)}</span>
-        {chunk.slice(1)}
-      </span>
-    ));
-}
+import { FIELD_GROUPS } from "@/core/marc/fieldGroups";
+import { SAMPLE_RECORDS } from "@/data/samples";
 
 export default function App() {
   const theme = useUiStore((s) => s.theme);
   const toggleTheme = useUiStore((s) => s.toggleTheme);
+  const [sampleId, setSampleId] = useState(SAMPLE_RECORDS[0].id);
+  const sample =
+    SAMPLE_RECORDS.find((s) => s.id === sampleId) ?? SAMPLE_RECORDS[0];
 
   return (
     <div className="min-h-screen">
@@ -62,7 +42,7 @@ export default function App() {
       <main className="mx-auto max-w-5xl space-y-8 px-4 py-8">
         <section>
           <h2 className="mb-3 text-sm font-semibold text-muted">
-            Step 1 · 디자인 토큰 점검 — 필드 그룹 색상
+            필드 그룹 색상
           </h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             {FIELD_GROUPS.map((g) => (
@@ -79,27 +59,33 @@ export default function App() {
 
         <section>
           <h2 className="mb-3 text-sm font-semibold text-muted">
-            모노스페이스 · 서브필드 하이라이트 미리보기
+            Step 2 · 샘플 레코드 원문 확인 (파싱은 Step 3부터)
           </h2>
-          <div className="space-y-1 overflow-x-auto rounded-xl border border-border bg-surface p-4 font-mono text-sm leading-7">
-            {SAMPLE_LINES.map((line) => {
-              const group = getFieldGroup(line.tag);
-              return (
-                <div key={line.tag} className="whitespace-pre">
-                  <span className={`font-bold ${group.textClass}`}>
-                    {line.tag}
-                  </span>{" "}
-                  <span className="text-muted">
-                    {line.ind.replace(/ /g, "␣")}
-                  </span>{" "}
-                  {renderSubfields(line.data)}
-                </div>
-              );
-            })}
+          <div className="mb-3 flex flex-wrap gap-2">
+            {SAMPLE_RECORDS.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setSampleId(s.id)}
+                aria-pressed={s.id === sampleId}
+                className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm transition ${
+                  s.id === sampleId
+                    ? "border-accent bg-accent-soft text-accent"
+                    : "border-border text-muted hover:bg-surface-2 hover:text-text"
+                }`}
+              >
+                <FileText className="size-4" aria-hidden="true" />
+                {s.title}
+              </button>
+            ))}
           </div>
-          <p className="mt-2 text-xs text-muted">
-            ␣ 는 공백 지시기호(blank)를 눈에 보이게 표시한 것
+          <p className="mb-2 text-xs text-muted">
+            <span className="font-semibold">{sample.standard}</span> ·{" "}
+            {sample.description}
           </p>
+          <pre className="overflow-x-auto rounded-xl border border-border bg-surface p-4 font-mono text-sm leading-7">
+            {sample.text}
+          </pre>
         </section>
       </main>
     </div>
