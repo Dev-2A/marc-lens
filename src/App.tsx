@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { FileText, Moon, ScanSearch, Sun } from "lucide-react";
 import { useUiStore } from "@/store/uiStore";
 import { FIELD_GROUPS } from "@/core/marc/fieldGroups";
 import { SAMPLE_RECORDS } from "@/data/samples";
+import { parseMarcText } from "@/core/parsers";
+import { displayIndicator } from "@/core/marc/record";
 
 export default function App() {
   const theme = useUiStore((s) => s.theme);
@@ -10,6 +12,7 @@ export default function App() {
   const [sampleId, setSampleId] = useState(SAMPLE_RECORDS[0].id);
   const sample =
     SAMPLE_RECORDS.find((s) => s.id === sampleId) ?? SAMPLE_RECORDS[0];
+  const result = useMemo(() => parseMarcText(sample.text), [sample]);
 
   return (
     <div className="min-h-screen">
@@ -59,7 +62,7 @@ export default function App() {
 
         <section>
           <h2 className="mb-3 text-sm font-semibold text-muted">
-            Step 2 · 샘플 레코드 원문 확인 (파싱은 Step 3부터)
+            Step 3 · 샘플 원문 → 파싱 결과 확인
           </h2>
           <div className="mb-3 flex flex-wrap gap-2">
             {SAMPLE_RECORDS.map((s) => (
@@ -86,6 +89,50 @@ export default function App() {
           <pre className="overflow-x-auto rounded-xl border border-border bg-surface p-4 font-mono text-sm leading-7">
             {sample.text}
           </pre>
+
+          {result && (
+            <div className="mt-4 rounded-xl border border-border bg-surface p-4 text-sm">
+              <p className="mb-3 text-muted">
+                감지 형식{" "}
+                <span className="font-mono font-semibold text-accent">
+                  {result.format}
+                </span>
+                {" · "}필드 {result.record?.fields.length ?? 0}개{" · "}문제{" "}
+                {result.issues.length}건
+              </p>
+              <ul className="space-y-1 font-mono">
+                {result.record?.fields.map((f) => (
+                  <li key={f.id} className="flex gap-3">
+                    <span className="w-10 font-bold text-accent">{f.tag}</span>
+                    {f.kind === "control" ? (
+                      <span className="text-muted">
+                        제어필드 · {f.value.length}자
+                      </span>
+                    ) : (
+                      <span>
+                        <span className="text-muted">
+                          [{displayIndicator(f.ind1)}
+                          {displayIndicator(f.ind2)}]
+                        </span>{" "}
+                        {f.subfields.map((sf) => sf.code).join(" ")}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {result.issues.length > 0 && (
+                <ul className="mt-3 space-y-1 text-xs text-grp-6">
+                  {result.issues.map((issue, i) => (
+                    <li key={i}>
+                      [{issue.severity}]{" "}
+                      {issue.line ? `${issue.line}행 · ` : ""}
+                      {issue.message}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </section>
       </main>
     </div>
