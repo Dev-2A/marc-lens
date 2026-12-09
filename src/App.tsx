@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
-import { FileText, Moon, ScanSearch, Sun } from "lucide-react";
+import { Download, FileText, Moon, ScanSearch, Sun } from "lucide-react";
 import { useUiStore } from "@/store/uiStore";
 import { FIELD_GROUPS } from "@/core/marc/fieldGroups";
 import { SAMPLE_RECORDS } from "@/data/samples";
-import { parseMarcText } from "@/core/parsers";
+import { parseIso2709, parseMarcText } from "@/core/parsers";
+import { serializeIso2709 } from "@/core/serializers";
 import { displayIndicator } from "@/core/marc/record";
 
 export default function App() {
@@ -13,6 +14,31 @@ export default function App() {
   const sample =
     SAMPLE_RECORDS.find((s) => s.id === sampleId) ?? SAMPLE_RECORDS[0];
   const result = useMemo(() => parseMarcText(sample.text), [sample]);
+
+  // Step 4 확인용: 텍스트 → ISO 2709 → 다시 파싱
+  const iso = useMemo(() => {
+    if (!result?.record) return null;
+    const { bytes } = serializeIso2709(result.record);
+    if (!bytes) return null;
+    const reparsed = parseIso2709(bytes);
+    const ok =
+      reparsed.issues.length === 0 &&
+      reparsed.record?.fields.length === result.record.fields.length;
+    return { bytes, baseAddress: reparsed.record?.iso?.baseAddress ?? 0, ok };
+  }, [result]);
+
+  const downloadMrc = () => {
+    if (!iso) return;
+    const blob = new Blob([iso.bytes as BlobPart], {
+      type: "application/marc",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${sample.id}.mrc`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="min-h-screen">
@@ -62,7 +88,7 @@ export default function App() {
 
         <section>
           <h2 className="mb-3 text-sm font-semibold text-muted">
-            Step 3 · 샘플 원문 → 파싱 결과 확인
+            Step 4 · 샘플 원문 → 파싱 → ISO 2709 왕복 확인
           </h2>
           <div className="mb-3 flex flex-wrap gap-2">
             {SAMPLE_RECORDS.map((s) => (
@@ -120,6 +146,30 @@ export default function App() {
                   </li>
                 ))}
               </ul>
+              {iso && (
+                <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-3">
+                  <span className="text-muted">
+                    ISO 2709 변환{" "}
+                    <span className="font-mono text-text">
+                      {iso.bytes.length}
+                    </span>
+                    바이트
+                    {" · "}기본주소{" "}
+                    <span className="font-mono text-text">
+                      {iso.baseAddress}
+                    </span>
+                    {" · "}왕복 검사 {iso.ok ? "✅" : "❌"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={downloadMrc}
+                    className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1 text-xs text-muted transition hover:bg-surface-2 hover:text-text"
+                  >
+                    <Download className="size-3.5" aria-hidden="true" />
+                    .mrc로 내려받기
+                  </button>
+                </div>
+              )}
               {result.issues.length > 0 && (
                 <ul className="mt-3 space-y-1 text-xs text-grp-6">
                   {result.issues.map((issue, i) => (

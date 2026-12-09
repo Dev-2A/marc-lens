@@ -33,7 +33,8 @@ export function fitFixedLength(
   value: string,
   length: number,
   label: string,
-  line: number,
+  /** 텍스트 형식의 줄 번호. ISO 2709처럼 줄이 없으면 undefined */
+  line: number | undefined,
   issues: MarcIssue[],
   fieldId?: string,
 ): string {
