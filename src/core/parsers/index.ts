@@ -32,6 +32,11 @@ export function parseMarcText(
   }
 }
 
+/** 바이트에 ISO 2709 구분 기호(0x1D/0x1E)가 있으면 ISO 2709 파일로 본다 */
+export function looksLikeIso2709(bytes: Uint8Array): boolean {
+  return bytes.includes(RECORD_TERMINATOR) || bytes.includes(FIELD_TERMINATOR);
+}
+
 /**
  * 파일 입력(바이트)의 단일 진입점.
  * 구분 기호(0x1D/0x1E)가 있으면 ISO 2709, 아니면 UTF-8 텍스트로 읽어 자동 감지한다.

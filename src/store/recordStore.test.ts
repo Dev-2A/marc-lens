@@ -1,0 +1,68 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { SAMPLE_RECORDS } from "@/data/samples";
+import { parseMarcText } from "@/core/parsers";
+import { serializeIso2709 } from "@/core/serializers";
+import { MAX_FILE_SIZE, useRecordStore } from "./recordStore";
+
+const store = () => useRecordStore.getState();
+
+describe("recordStore", () => {
+  beforeEach(() => {
+    store().clear();
+    store().setFormatOption("auto");
+  });
+
+  it("샘플을 불러오면 출처와 파싱 결과가 채워진다", () => {
+    store().loadSample("kormarc-monograph");
+    expect(store().sourceLabel).toBe("샘플 · 국내 단행본");
+    expect(store().result!.record!.fields).toHaveLength(13);
+    expect(store().edited).toBe(false);
+  });
+
+  it("불러온 뒤 텍스트를 고치면 edited 표시, 비우면 결과도 사라진다", () => {
+    store().loadSample("marc21-mrk");
+    store().setText(store().text + "\n=500  \\\\$aNote.");
+    expect(store().edited).toBe(true);
+    expect(store().result!.record!.fields).toHaveLength(14);
+
+    store().setText("");
+    expect(store().result).toBeNull();
+  });
+
+  it("형식을 강제로 바꾸면 다시 파싱한다", () => {
+    store().loadSample("kormarc-monograph");
+    store().setFormatOption("mrk");
+    expect(store().result!.format).toBe("mrk");
+    expect(store().result!.issues.some((i) => i.severity === "error")).toBe(
+      true,
+    );
+  });
+
+  it("ISO 2709 파일은 읽기 전용 파일 모드로 불러온다", async () => {
+    const record = parseMarcText(SAMPLE_RECORDS[1].text)!.record!;
+    const bytes = serializeIso2709(record).bytes!;
+    await store().loadFile(new File([bytes as BlobPart], "translation.mrc"));
+
+    expect(store().file).toEqual({
+      name: "translation.mrc",
+      size: bytes.length,
+    });
+    expect(store().text).toBe("");
+    expect(store().result!.format).toBe("iso2709");
+    expect(store().isoBytes).toHaveLength(bytes.length);
+  });
+
+  it("텍스트 파일은 입력창으로 불러온다", async () => {
+    await store().loadFile(new File([SAMPLE_RECORDS[2].text], "record.mrk"));
+    expect(store().file).toBeNull();
+    expect(store().text).toBe(SAMPLE_RECORDS[2].text);
+    expect(store().result!.format).toBe("mrk");
+  });
+
+  it("5MB를 넘는 파일은 거절한다", async () => {
+    const big = new File([new Uint8Array(MAX_FILE_SIZE + 1)], "big.mrc");
+    await store().loadFile(big);
+    expect(store().inputError).toMatch(/너무 커요/);
+    expect(store().result).toBeNull();
+  });
+});
