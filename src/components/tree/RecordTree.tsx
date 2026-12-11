@@ -2,12 +2,20 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import { LEADER_ID } from "@/core/marc/constants";
 import { FIELD_GROUPS, getFieldGroup } from "@/core/marc/fieldGroups";
-import type { MarcRecord } from "@/core/marc/types";
+import type { MarcRecord, SourceFormat } from "@/core/marc/types";
+import { inferStandard } from "@/core/marc/record";
 import { useRecordStore } from "@/store/recordStore";
+import { KORMARC_SOURCE } from "@/core/dictionary";
 import { VisibleText } from "@/components/common/VisibleText";
 import { FieldRow } from "./FieldRow";
 
-export function RecordTree({ record }: { record: MarcRecord }) {
+export function RecordTree({
+  record,
+  format,
+}: {
+  record: MarcRecord;
+  format: SourceFormat;
+}) {
   const selectedFieldId = useRecordStore((s) => s.selectedFieldId);
   const selectionSource = useRecordStore((s) => s.selectionSource);
   const selectionNonce = useRecordStore((s) => s.selectionNonce);
@@ -18,6 +26,7 @@ export function RecordTree({ record }: { record: MarcRecord }) {
   /** 보이게 할 그룹 (비어 있으면 전체) */
   const [activeGroups, setActiveGroups] = useState<Set<number>>(new Set());
   const listRef = useRef<HTMLUListElement>(null);
+  const standard = inferStandard(record, format);
 
   // 그룹별 필드 수 (범례에 표시)
   const groupCounts = useMemo(() => {
@@ -68,9 +77,21 @@ export function RecordTree({ record }: { record: MarcRecord }) {
       aria-label="레코드 트리"
       className="rounded-2xl border border-border bg-surface p-4"
     >
-      {/* ── 머리: 제목 + 모두 펼치기/접기 ── */}
+      {/* ── 머리: 제목 + 표준 배지 + 모두 펼치기/접기 ── */}
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">레코드 트리</h3>
+        <div className="flex items-center gap-2">
+          <h3 className="text-sm font-semibold">레코드 트리</h3>
+          <span
+            title={
+              standard === "KORMARC"
+                ? "KORMARC 사전으로 필드·지시기호·식별기호를 풀이하고, 사전과 다르면 빨갛게 표시해요"
+                : "MARC21로 보이는 레코드예요. KORMARC 사전으로 참고 풀이만 하고 경고는 하지 않아요"
+            }
+            className="rounded-full border border-border px-2 py-0.5 text-xs text-muted"
+          >
+            {standard === "KORMARC" ? "KORMARC 기준" : "MARC21 · 참고 풀이"}
+          </span>
+        </div>
         <button
           type="button"
           onClick={() =>
@@ -161,11 +182,25 @@ export function RecordTree({ record }: { record: MarcRecord }) {
             field={field}
             selected={selectedFieldId === field.id}
             expanded={!collapsed.has(field.id)}
+            strict={standard === "KORMARC"}
             onSelect={() => selectField(field.id, "tree")}
             onToggle={() => toggleField(field.id)}
           />
         ))}
       </ul>
+
+      <p className="mt-3 border-t border-border pt-2 text-xs text-muted">
+        필드 설명 참고:{" "}
+        <a
+          href={KORMARC_SOURCE.url}
+          target="_blank"
+          rel="noreferrer"
+          className="underline hover:text-accent"
+        >
+          {KORMARC_SOURCE.publisher} 「{KORMARC_SOURCE.title}」
+        </a>
+        {" · "}태그·지시기호에 마우스를 올리면 설명이 나와요
+      </p>
     </section>
   );
 }

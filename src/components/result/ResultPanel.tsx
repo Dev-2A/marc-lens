@@ -95,7 +95,7 @@ export function ResultPanel() {
       )}
 
       {/* ── 레코드 트리 ── */}
-      {record && <RecordTree record={record} />}
+      {record && <RecordTree record={record} format={result.format} />}
     </section>
   );
 }
