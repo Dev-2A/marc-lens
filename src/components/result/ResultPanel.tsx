@@ -4,6 +4,7 @@ import { getTitleProper } from "@/core/marc/record";
 import { VISIBLE_BLANK } from "@/core/marc/constants";
 import { useRecordStore } from "@/store/recordStore";
 import { SampleButtons } from "@/components/input/SampleButtons";
+import { RecordTree } from "../tree/RecordTree";
 import { IssueList } from "./IssueList";
 
 export function ResultPanel() {
@@ -93,10 +94,8 @@ export function ResultPanel() {
         </div>
       )}
 
-      {/* ── Step 6 자리 ── */}
-      <div className="flex min-h-48 items-center justify-center rounded-2xl border border-dashed border-border text-sm text-muted">
-        Step 6 · 레코드 트리 뷰가 여기에 들어와요
-      </div>
+      {/* ── 레코드 트리 ── */}
+      {record && <RecordTree record={record} />}
     </section>
   );
 }

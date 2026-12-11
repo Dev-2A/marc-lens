@@ -1,6 +1,8 @@
-import { useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import { FileDigit, FolderOpen, Trash2, Upload } from "lucide-react";
 import { FORMAT_OPTIONS } from "@/core/marc/formatLabels";
+import { LEADER_ID } from "@/core/marc/constants";
+import { findIdAtOffset } from "@/core/marc/record";
 import { useRecordStore, type FormatOption } from "@/store/recordStore";
 import { ParseStatus } from "./ParseStatus";
 import { SampleButtons } from "./SampleButtons";
@@ -18,9 +20,64 @@ export function InputPanel() {
   const setFormatOption = useRecordStore((s) => s.setFormatOption);
   const loadFile = useRecordStore((s) => s.loadFile);
   const clear = useRecordStore((s) => s.clear);
+  const result = useRecordStore((s) => s.result);
+  const selectedFieldId = useRecordStore((s) => s.selectedFieldId);
+  const selectionSource = useRecordStore((s) => s.selectionSource);
+  const selectionNonce = useRecordStore((s) => s.selectionNonce);
+  const selectField = useRecordStore((s) => s.selectField);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [dragging, setDragging] = useState(false);
+
+  // 텍스트 형식일 때만 span이 입력창의 문자 위치와 일치한다
+  // (붙여넣은 ISO 2709는 span이 바이트 오프셋이라 연동하지 않음)
+  const linkable = result?.record != null && result.format !== "iso2709";
+
+  // ── 트리에서 필드를 클릭하면 입력창에서 그 줄을 선택해서 보여준다 ──
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    const record = result?.record;
+    if (
+      selectionSource !== "tree" ||
+      !textarea ||
+      !record ||
+      !linkable ||
+      !selectedFieldId
+    )
+      return;
+    const span =
+      selectedFieldId === LEADER_ID
+        ? record.leader.span
+        : record.fields.find((f) => f.id === selectedFieldId)?.span;
+    if (!span) return;
+
+    // 모바일(좁은 화면)에서는 포커스를 옮기면 키보드가 올라와서 넓은 화면에서만 연동
+    if (!window.matchMedia("(min-width: 1024px)").matches) return;
+
+    textarea.focus({ preventScroll: true });
+    textarea.setSelectionRange(span.start, span.end);
+    const lineIndex =
+      textarea.value.slice(0, span.start).split("\n").length - 1;
+    const lineHeight =
+      Number.parseFloat(getComputedStyle(textarea).lineHeight) || 24;
+    textarea.scrollTop = Math.max(
+      0,
+      lineIndex * lineHeight - textarea.clientHeight / 3,
+    );
+    textarea.scrollLeft = 0;
+    // selectionNonce: 같은 필드를 다시 클릭해도 다시 강조되도록 의존성에 포함
+  }, [selectedFieldId, selectionSource, selectionNonce, result, linkable]);
+
+  // ── 입력창 커서가 움직이면 그 위치의 필드를 트리에서 선택 ──
+  const syncCaretToTree = () => {
+    const textarea = textareaRef.current;
+    if (!textarea || !linkable || !result?.record) return;
+    selectField(
+      findIdAtOffset(result.record, textarea.selectionStart),
+      "input",
+    );
+  };
 
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
@@ -126,9 +183,11 @@ export function InputPanel() {
             MARC 레코드 텍스트
           </label>
           <textarea
+            ref={textareaRef}
             id="marc-input"
             value={text}
             onChange={(e) => setText(e.target.value)}
+            onSelect={syncCaretToTree}
             wrap="off"
             spellCheck={false}
             placeholder={
