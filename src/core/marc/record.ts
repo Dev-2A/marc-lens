@@ -1,5 +1,12 @@
 import { BLANK_ALIASES, LEADER_ID, VISIBLE_BLANK } from "./constants";
-import type { ControlField, DataField, MarcField, MarcRecord } from "./types";
+import type {
+  ControlField,
+  DataField,
+  MarcField,
+  MarcRecord,
+  MarcStandard,
+  SourceFormat,
+} from "./types";
 
 /** 제어필드 태그(001~009)인지. "LDR"/"000"은 리더라 여기 포함하지 않는다 */
 export function isControlTag(tag: string): boolean {
@@ -62,4 +69,24 @@ export function findIdAtOffset(
     span !== undefined && offset >= span.start && offset <= span.end;
   if (inside(record.leader.span)) return LEADER_ID;
   return record.fields.find((f) => inside(f.span))?.id ?? null;
+}
+
+/**
+ * 레코드가 어느 표준으로 작성됐는지 추정한다. (v0.1.0의 간단한 휴리스틱)
+ * - KORMARC 표시 형식(▼)으로 들어왔으면 KORMARC
+ * - .mrk(MarcEdit)로 들어왔으면 MARC21
+ * - ISO 2709는 245의 책임표시 식별기호로 구분: KORMARC은 ▼d/▼e, MARC21은 ▼c
+ */
+export function inferStandard(
+  record: MarcRecord,
+  format: SourceFormat,
+): MarcStandard {
+  if (format === "kormarc-text") return "KORMARC";
+  if (format === "mrk") return "MARC21";
+  const f245 = record.fields.find(
+    (f): f is DataField => f.tag === "245" && isDataField(f),
+  );
+  const codes = new Set(f245?.subfields.map((s) => s.code));
+  if (codes.has("c") && !codes.has("d")) return "MARC21";
+  return "KORMARC";
 }

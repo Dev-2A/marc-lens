@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_RECORDS } from "@/data/samples";
-import { parseKormarcText } from "@/core/parsers";
+import { parseIso2709, parseKormarcText, parseMarcText } from "@/core/parsers";
+import { serializeIso2709 } from "@/core/serializers";
 import { LEADER_ID } from "./constants";
-import { findIdAtOffset, getTitleProper } from "./record";
+import { findIdAtOffset, getTitleProper, inferStandard } from "./record";
 
 describe("findIdAtOffset", () => {
   const text = SAMPLE_RECORDS[0].text;
@@ -34,5 +35,27 @@ describe("getTitleProper", () => {
     expect(
       getTitleProper(parseKormarcText(SAMPLE_RECORDS[1].text).record!),
     ).toBe("도서관의 조용한 알고리즘");
+  });
+});
+
+describe("inferStandard", () => {
+  it("입력 형식으로 표준을 추정한다", () => {
+    for (const sample of SAMPLE_RECORDS) {
+      const result = parseMarcText(sample.text)!;
+      expect(inferStandard(result.record!, result.format)).toBe(
+        sample.standard,
+      );
+    }
+  });
+
+  it("ISO 2709는 245 책임표시 식별기호(▼d vs ▼c)로 구분한다", () => {
+    for (const sample of SAMPLE_RECORDS) {
+      const bytes = serializeIso2709(
+        parseMarcText(sample.text)!.record!,
+      ).bytes!;
+      expect(inferStandard(parseIso2709(bytes).record!, "iso2709")).toBe(
+        sample.standard,
+      );
+    }
   });
 });
