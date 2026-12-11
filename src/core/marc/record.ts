@@ -1,4 +1,4 @@
-import { BLANK_ALIASES, VISIBLE_BLANK } from "./constants";
+import { BLANK_ALIASES, LEADER_ID, VISIBLE_BLANK } from "./constants";
 import type { ControlField, DataField, MarcField, MarcRecord } from "./types";
 
 /** 제어필드 태그(001~009)인지. "LDR"/"000"은 리더라 여기 포함하지 않는다 */
@@ -48,4 +48,18 @@ export function getTitleProper(record: MarcRecord): string | null {
   const value = getSubfieldValues(field, "a")[0];
   // 끝에 붙은 구두점( / : ; = . ) 정리
   return value ? value.replace(/\s*[/:;=.]\s*$/, "").trim() : null;
+}
+
+/**
+ * 원본 위치(offset)를 포함하는 리더/필드의 id를 찾는다.
+ * 입력창 커서 위치 → 트리 선택 연동에 사용 (텍스트 형식 전용)
+ */
+export function findIdAtOffset(
+  record: MarcRecord,
+  offset: number,
+): string | null {
+  const inside = (span?: { start: number; end: number }) =>
+    span !== undefined && offset >= span.start && offset <= span.end;
+  if (inside(record.leader.span)) return LEADER_ID;
+  return record.fields.find((f) => inside(f.span))?.id ?? null;
 }

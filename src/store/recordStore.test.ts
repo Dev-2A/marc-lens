@@ -65,4 +65,27 @@ describe("recordStore", () => {
     expect(store().inputError).toMatch(/너무 커요/);
     expect(store().result).toBeNull();
   });
+
+  it("트리 선택은 매번 nonce를 올리고, 같은 필드의 입력창 선택은 무시한다", () => {
+    store().loadSample("kormarc-monograph");
+    const before = store().selectionNonce;
+    store().selectField("f-3", "tree");
+    store().selectField("f-3", "tree");
+    expect(store().selectionNonce).toBe(before + 2);
+
+    store().selectField("f-3", "input");
+    expect(store().selectionNonce).toBe(before + 2);
+    expect(store().selectionSource).toBe("tree");
+
+    store().selectField("f-4", "input");
+    expect(store().selectedFieldId).toBe("f-4");
+    expect(store().selectionSource).toBe("input");
+  });
+
+  it("새 레코드를 불러오면 선택이 초기화된다", () => {
+    store().loadSample("kormarc-monograph");
+    store().selectField("f-3", "tree");
+    store().loadSample("marc21-mrk");
+    expect(store().selectedFieldId).toBeNull();
+  });
 });

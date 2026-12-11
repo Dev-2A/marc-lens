@@ -5,6 +5,9 @@ import { SAMPLE_RECORDS } from "@/data/samples";
 
 export type FormatOption = "auto" | SourceFormat;
 
+/** 선택이 어디서 시작됐는지: 트리에서 클릭 / 입력창 커서 이동 */
+export type SelectionSource = "tree" | "input";
+
 /** 불러온 ISO 2709 파일 (바이너리라 텍스트 편집 대신 읽기 전용으로 보여준다) */
 export interface LoadedFile {
   name: string;
@@ -26,16 +29,22 @@ interface RecordState {
   edited: boolean;
   /** 파싱 결과. 입력이 비었으면 null, 형식을 모르면 result는 null이고 text는 있음 */
   result: ParseResult | null;
-  /** ISO 2709로 읽었을 때 원본 바이트 */
+  /** ISO 2709로 읽었을 때 원본 바이트 (Step 9 구조 뷰에서 사용) */
   isoBytes: Uint8Array | null;
   /** 파일 읽기 실패 등 입력 단계의 오류 메시지 */
   inputError: string | null;
+  /** 선택된 리더/필드 id (리더는 LEADER_ID) */
+  selectedFieldId: string | null;
+  selectionSource: SelectionSource | null;
+  /** 같은 필드를 다시 클릭해도 입력창 강조가 다시 동작하도록 매번 증가 */
+  selectionNonce: number;
 
   setText: (text: string) => void;
   setFormatOption: (option: FormatOption) => void;
   loadSample: (sampleId: string) => void;
   loadFile: (file: File) => Promise<void>;
   clear: () => void;
+  selectField: (id: string | null, source: SelectionSource) => void;
 }
 
 /** 텍스트를 현재 형식 옵션으로 파싱 */
@@ -55,11 +64,14 @@ const EMPTY = {
   result: null,
   isoBytes: null,
   inputError: null,
+  selectedFieldId: null,
+  selectionSource: null,
 };
 
 export const useRecordStore = create<RecordState>((set, get) => ({
   ...EMPTY,
   formatOption: "auto",
+  selectionNonce: 0,
 
   setText: (text) => {
     const { formatOption, sourceLabel } = get();
@@ -129,4 +141,15 @@ export const useRecordStore = create<RecordState>((set, get) => ({
   },
 
   clear: () => set({ ...EMPTY }),
+
+  selectField: (id, source) =>
+    set((state) => {
+      // 입력창 커서가 같은 필드 안에서 움직일 때는 상태를 바꾸지 않아 불필요한 렌더를 막는다
+      if (source === "input" && state.selectedFieldId === id) return state;
+      return {
+        selectedFieldId: id,
+        selectionSource: source,
+        selectionNonce: state.selectionNonce + 1,
+      };
+    }),
 }));

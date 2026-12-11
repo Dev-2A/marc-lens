@@ -19,3 +19,6 @@ export const VISIBLE_BLANK = "␣";
 
 /** 텍스트 형식에서 공백 지시기호로 받아들이는 문자들 */
 export const BLANK_ALIASES = [" ", "_", "#", "\\", VISIBLE_BLANK] as const;
+
+/** 트리·입력창 연동에서 리더를 가리키는 id (필드 id는 "f-0"처럼 생김) */
+export const LEADER_ID = "leader";
