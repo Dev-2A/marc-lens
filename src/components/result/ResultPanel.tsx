@@ -7,6 +7,7 @@ import { SampleButtons } from "@/components/input/SampleButtons";
 import { RecordTree } from "../tree/RecordTree";
 import { FixedFieldPanel } from "@/components/fixed/FixedFieldPanel";
 import { StructurePanel } from "@/components/structure/StructurePanel";
+import { ExportPanel } from "@/components/export/ExportPanel";
 import { IssuePanel } from "./IssuePanel";
 
 export function ResultPanel() {
@@ -99,6 +100,9 @@ export function ResultPanel() {
 
       {/* ── ISO 2709 구조 (형식이 바뀌면 key로 다시 마운트해서 펼침 상태 초기화) ── */}
       {record && <StructurePanel key={result.format} result={result} />}
+
+      {/* ── 내보내기 ── */}
+      {record && <ExportPanel record={record} />}
     </section>
   );
 }
