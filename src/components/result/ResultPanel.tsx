@@ -6,6 +6,7 @@ import { useRecordStore } from "@/store/recordStore";
 import { SampleButtons } from "@/components/input/SampleButtons";
 import { RecordTree } from "../tree/RecordTree";
 import { FixedFieldPanel } from "@/components/fixed/FixedFieldPanel";
+import { StructurePanel } from "@/components/structure/StructurePanel";
 import { IssueList } from "./IssueList";
 
 export function ResultPanel() {
@@ -100,6 +101,9 @@ export function ResultPanel() {
 
       {/* ── 레코드 트리 ── */}
       {record && <RecordTree record={record} format={result.format} />}
+
+      {/* ── ISO 2709 구조 (형식이 바뀌면 key로 다시 마운트해서 펼침 상태 초기화) ── */}
+      {record && <StructurePanel key={result.format} result={result} />}
     </section>
   );
 }
