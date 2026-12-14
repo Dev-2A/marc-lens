@@ -1,12 +1,18 @@
 import { create } from "zustand";
-import type { ParseResult, SourceFormat } from "@/core/marc/types";
+import type { MarcIssue, ParseResult, SourceFormat } from "@/core/marc/types";
 import { looksLikeIso2709, parseIso2709, parseMarcText } from "@/core/parsers";
 import { SAMPLE_RECORDS } from "@/data/samples";
+import { collectIssues } from "@/core/validator";
 
 export type FormatOption = "auto" | SourceFormat;
 
-/** 선택이 어디서 시작됐는지: 트리에서 클릭 / 입력창 커서 이동 */
-export type SelectionSource = "tree" | "input";
+/**
+ * 선택이 어디서 시작됐는지
+ * - tree: 트리에서 클릭 → 입력창 강조 (트리는 이미 보이므로 스크롤 안 함)
+ * - input: 입력창 커서 이동 → 트리 스크롤 (입력창은 건드리지 않음)
+ * - panel: 문제 목록·구조 뷰 등 다른 패널에서 클릭 → 입력창 강조 + 트리 스크롤
+ */
+export type SelectionSource = "tree" | "input" | "panel";
 
 /** 불러온 ISO 2709 파일 (바이너리라 텍스트 편집 대신 읽기 전용으로 보여준다) */
 export interface LoadedFile {
@@ -29,6 +35,8 @@ interface RecordState {
   edited: boolean;
   /** 파싱 결과. 입력이 비었으면 null, 형식을 모르면 result는 null이고 text는 있음 */
   result: ParseResult | null;
+  /** 파싱 문제 + 내용 검사 문제 (Step 10) */
+  issues: MarcIssue[];
   /** ISO 2709로 읽었을 때 원본 바이트 (Step 9 구조 뷰에서 사용) */
   isoBytes: Uint8Array | null;
   /** 파일 읽기 실패 등 입력 단계의 오류 메시지 */
@@ -47,13 +55,14 @@ interface RecordState {
   selectField: (id: string | null, source: SelectionSource) => void;
 }
 
-/** 텍스트를 현재 형식 옵션으로 파싱 */
+/** 텍스트를 현재 형식 옵션으로 파싱하고 내용 검사까지 한다 */
 function parseText(text: string, option: FormatOption) {
-  if (text.trim().length === 0) return { result: null, isoBytes: null };
+  if (text.trim().length === 0)
+    return { result: null, issues: [], isoBytes: null };
   const result = parseMarcText(text, option === "auto" ? undefined : option);
   const isoBytes =
     result?.format === "iso2709" ? new TextEncoder().encode(text) : null;
-  return { result, isoBytes };
+  return { result, issues: collectIssues(result), isoBytes };
 }
 
 const EMPTY = {
@@ -62,6 +71,7 @@ const EMPTY = {
   sourceLabel: null,
   edited: false,
   result: null,
+  issues: [],
   isoBytes: null,
   inputError: null,
   selectedFieldId: null,
@@ -120,11 +130,13 @@ export const useRecordStore = create<RecordState>((set, get) => ({
 
     // 바이너리(ISO 2709) → 읽기 전용 파일 모드
     if (looksLikeIso2709(bytes)) {
+      const result = parseIso2709(bytes);
       set({
         ...EMPTY,
         file: { name: file.name, size: file.size },
         sourceLabel: file.name,
-        result: parseIso2709(bytes),
+        result,
+        issues: collectIssues(result),
         isoBytes: bytes,
       });
       return;
