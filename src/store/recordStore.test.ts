@@ -88,4 +88,14 @@ describe("recordStore", () => {
     store().loadSample("marc21-mrk");
     expect(store().selectedFieldId).toBeNull();
   });
+
+  it("loadText는 새 입력으로 불러온다 (선택·수정 표시 초기화)", () => {
+    store().loadSample("kormarc-monograph");
+    store().selectField("f-3", "tree");
+    store().loadText(SAMPLE_RECORDS[2].text, "record.mrc → .mrk");
+    expect(store().sourceLabel).toBe("record.mrc → .mrk");
+    expect(store().edited).toBe(false);
+    expect(store().selectedFieldId).toBeNull();
+    expect(store().result!.format).toBe("mrk");
+  });
 });

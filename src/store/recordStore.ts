@@ -51,6 +51,8 @@ interface RecordState {
   setFormatOption: (option: FormatOption) => void;
   loadSample: (sampleId: string) => void;
   loadFile: (file: File) => Promise<void>;
+  /** 변환한 텍스트 등을 새 입력으로 불러온다 (예: ISO 2709 → KORMARC 표시 형식으로 편집) */
+  loadText: (text: string, sourceLabel: string) => void;
   clear: () => void;
   selectField: (id: string | null, source: SelectionSource) => void;
 }
@@ -151,6 +153,15 @@ export const useRecordStore = create<RecordState>((set, get) => ({
       ...parseText(text, get().formatOption),
     });
   },
+
+  loadText: (text, sourceLabel) =>
+    set({
+      ...EMPTY,
+      text,
+      formatOption: "auto",
+      sourceLabel,
+      ...parseText(text, "auto"),
+    }),
 
   clear: () => set({ ...EMPTY }),
 
