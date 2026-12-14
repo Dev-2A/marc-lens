@@ -5,6 +5,7 @@ import { VISIBLE_BLANK } from "@/core/marc/constants";
 import { useRecordStore } from "@/store/recordStore";
 import { SampleButtons } from "@/components/input/SampleButtons";
 import { RecordTree } from "../tree/RecordTree";
+import { FixedFieldPanel } from "@/components/fixed/FixedFieldPanel";
 import { IssueList } from "./IssueList";
 
 export function ResultPanel() {
@@ -93,6 +94,9 @@ export function ResultPanel() {
           <IssueList issues={result.issues} />
         </div>
       )}
+
+      {/* ── 리더·008 자리별 해석 ── */}
+      {record && <FixedFieldPanel record={record} format={result.format} />}
 
       {/* ── 레코드 트리 ── */}
       {record && <RecordTree record={record} format={result.format} />}
