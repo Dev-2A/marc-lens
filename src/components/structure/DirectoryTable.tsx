@@ -33,7 +33,7 @@ export function DirectoryTable({ view }: { view: IsoView }) {
             return (
               <tr
                 key={entry.fieldId}
-                onClick={() => selectField(entry.fieldId, "tree")}
+                onClick={() => selectField(entry.fieldId, "panel")}
                 aria-selected={selected}
                 className={`cursor-pointer border-b border-border/60 transition ${
                   selected ? "bg-accent-soft" : "hover:bg-surface-2"

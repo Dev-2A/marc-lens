@@ -39,7 +39,8 @@ export function InputPanel() {
     const textarea = textareaRef.current;
     const record = result?.record;
     if (
-      selectionSource !== "tree" ||
+      selectionSource === "input" ||
+      !selectionSource ||
       !textarea ||
       !record ||
       !linkable ||

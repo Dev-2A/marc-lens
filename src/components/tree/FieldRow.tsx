@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { getFieldGroup } from "@/core/marc/fieldGroups";
 import { displayIndicator } from "@/core/marc/record";
-import type { MarcField } from "@/core/marc/types";
+import type { IssueSeverity, MarcField } from "@/core/marc/types";
 import {
   describeIndicator,
   LEVEL_LABELS,
@@ -10,6 +10,7 @@ import {
 } from "@/core/dictionary";
 import { VisibleText } from "@/components/common/VisibleText";
 import { Tooltip } from "@/components/common/Tooltip";
+import { IssueDot } from "./IssueDot";
 
 interface Props {
   field: MarcField;
@@ -17,6 +18,8 @@ interface Props {
   expanded: boolean;
   /** true면 KORMARC 레코드라서 사전과 다르면 경고색, false면(MARC21 등) 참고 표시만 */
   strict: boolean;
+  /** 이 필드에 걸린 가장 심각한 문제 (없으면 undefined) */
+  issueSeverity?: IssueSeverity;
   onSelect: () => void;
   onToggle: () => void;
 }
@@ -134,6 +137,7 @@ export function FieldRow({
   selected,
   expanded,
   strict,
+  issueSeverity,
   onSelect,
   onToggle,
 }: Props) {
@@ -181,6 +185,7 @@ export function FieldRow({
             <span className="sr-only"> {def?.name ?? "사전에 없는 필드"}</span>
           </button>
         </Tooltip>
+        <IssueDot severity={issueSeverity} />
 
         {field.kind === "control" ? (
           <button

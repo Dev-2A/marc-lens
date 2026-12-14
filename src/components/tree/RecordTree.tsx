@@ -2,12 +2,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import { LEADER_ID } from "@/core/marc/constants";
 import { FIELD_GROUPS, getFieldGroup } from "@/core/marc/fieldGroups";
-import type { MarcRecord, SourceFormat } from "@/core/marc/types";
+import type {
+  IssueSeverity,
+  MarcRecord,
+  SourceFormat,
+} from "@/core/marc/types";
+import { SEVERITY_ORDER } from "@/core/marc/formatLabels";
 import { inferStandard } from "@/core/marc/record";
 import { useRecordStore } from "@/store/recordStore";
 import { KORMARC_SOURCE } from "@/core/dictionary";
 import { VisibleText } from "@/components/common/VisibleText";
 import { FieldRow } from "./FieldRow";
+import { IssueDot } from "./IssueDot";
 
 export function RecordTree({
   record,
@@ -20,6 +26,7 @@ export function RecordTree({
   const selectionSource = useRecordStore((s) => s.selectionSource);
   const selectionNonce = useRecordStore((s) => s.selectionNonce);
   const selectField = useRecordStore((s) => s.selectField);
+  const issues = useRecordStore((s) => s.issues);
 
   /** 접힌 필드 id 목록 (기본은 전부 펼침) */
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -38,6 +45,18 @@ export function RecordTree({
     return counts;
   }, [record]);
 
+  // 필드별 가장 심각한 문제 (트리 행에 점으로 표시)
+  const severityByField = useMemo(() => {
+    const map = new Map<string, IssueSeverity>();
+    for (const issue of issues) {
+      if (!issue.fieldId) continue;
+      const prev = map.get(issue.fieldId);
+      if (!prev || SEVERITY_ORDER[issue.severity] < SEVERITY_ORDER[prev])
+        map.set(issue.fieldId, issue.severity);
+    }
+    return map;
+  }, [issues]);
+
   const visibleFields = record.fields.filter(
     (f) =>
       activeGroups.size === 0 || activeGroups.has(getFieldGroup(f.tag).digit),
@@ -48,9 +67,9 @@ export function RecordTree({
   const allCollapsed =
     dataFieldIds.length > 0 && dataFieldIds.every((id) => collapsed.has(id));
 
-  // 입력창 커서로 선택이 바뀌면 트리에서 그 필드가 보이도록 스크롤
+  // 트리 밖(입력창·문제 목록·구조 뷰)에서 선택이 바뀌면 트리에서 그 필드가 보이도록 스크롤
   useEffect(() => {
-    if (selectionSource !== "input" || !selectedFieldId) return;
+    if (selectionSource === "tree" || !selectedFieldId) return;
     listRef.current
       ?.querySelector(`[data-field-id="${selectedFieldId}"]`)
       ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -170,6 +189,7 @@ export function RecordTree({
               <span className="w-9 shrink-0 font-mono text-sm font-bold text-accent">
                 LDR
               </span>
+              <IssueDot severity={severityByField.get(LEADER_ID)} />
               <VisibleText value={record.leader.raw} className="text-sm" />
             </button>
           </li>
@@ -183,6 +203,7 @@ export function RecordTree({
             selected={selectedFieldId === field.id}
             expanded={!collapsed.has(field.id)}
             strict={standard === "KORMARC"}
+            issueSeverity={severityByField.get(field.id)}
             onSelect={() => selectField(field.id, "tree")}
             onToggle={() => toggleField(field.id)}
           />

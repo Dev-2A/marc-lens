@@ -16,7 +16,7 @@ export function StructureBar({ view }: { view: IsoView }) {
       range: [0, 23],
       bytes: 24,
       className: "bg-accent/20 text-accent",
-      onClick: () => selectField(LEADER_ID, "tree"),
+      onClick: () => selectField(LEADER_ID, "panel"),
     },
     {
       key: "dir",

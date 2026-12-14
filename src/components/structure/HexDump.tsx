@@ -51,7 +51,7 @@ export function HexDump({ view, map }: { view: IsoView; map: ByteMap }) {
 
   const onPick = (i: number) => {
     const owner = map.owners[i];
-    if (owner) selectField(owner, "tree");
+    if (owner) selectField(owner, "panel");
   };
 
   return (

@@ -6,6 +6,7 @@ export function ParseStatus() {
   const text = useRecordStore((s) => s.text);
   const file = useRecordStore((s) => s.file);
   const result = useRecordStore((s) => s.result);
+  const issues = useRecordStore((s) => s.issues);
 
   if (!file && text.trim().length === 0) {
     return (
@@ -23,7 +24,7 @@ export function ParseStatus() {
   }
 
   const count = (severity: string) =>
-    result.issues.filter((i) => i.severity === severity).length;
+    issues.filter((i) => i.severity === severity).length;
   const errors = count("error");
   const warnings = count("warning");
 

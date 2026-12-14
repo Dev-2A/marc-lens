@@ -7,7 +7,7 @@ import { SampleButtons } from "@/components/input/SampleButtons";
 import { RecordTree } from "../tree/RecordTree";
 import { FixedFieldPanel } from "@/components/fixed/FixedFieldPanel";
 import { StructurePanel } from "@/components/structure/StructurePanel";
-import { IssueList } from "./IssueList";
+import { IssuePanel } from "./IssuePanel";
 
 export function ResultPanel() {
   const text = useRecordStore((s) => s.text);
@@ -88,13 +88,8 @@ export function ResultPanel() {
         )}
       </div>
 
-      {/* ── 문제 목록 ── */}
-      {result.issues.length > 0 && (
-        <div className="rounded-2xl border border-border bg-surface p-4">
-          <h3 className="mb-2 text-sm font-semibold">파싱 중 발견한 문제</h3>
-          <IssueList issues={result.issues} />
-        </div>
-      )}
+      {/* ── 검사 결과 (파싱 문제 + 내용 검사) ── */}
+      <IssuePanel record={record} />
 
       {/* ── 리더·008 자리별 해석 ── */}
       {record && <FixedFieldPanel record={record} format={result.format} />}
