@@ -3,6 +3,18 @@ import type { FieldDef, FieldLevel, SubfieldDef } from "./types";
 
 export { KORMARC_FIELDS, KORMARC_SOURCE } from "./kormarc";
 export type { FieldDef, FieldLevel, IndicatorDef, SubfieldDef } from "./types";
+export {
+  KORMARC_008_BOOKS,
+  KORMARC_008_COMMON_ONLY,
+  KORMARC_LEADER,
+  isBooksLeader,
+  type PositionDef,
+} from "./fixedFields";
+export {
+  interpretFixed,
+  type PositionReading,
+  type PositionStatus,
+} from "./interpretFixed";
 
 export const LEVEL_LABELS: Record<FieldLevel, string> = {
   mandatory: "필수",
