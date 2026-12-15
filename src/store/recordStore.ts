@@ -46,14 +46,22 @@ interface RecordState {
   selectionSource: SelectionSource | null;
   /** 같은 필드를 다시 클릭해도 입력창 강조가 다시 동작하도록 매번 증가 */
   selectionNonce: number;
+  /** 불러오기 세션 id. 새로 불러오거나 지울 때마다 바뀐다 (최근 기록에서 같은 작업을 한 항목으로 묶는 데 사용) */
+  sessionId: string;
+  /** 샘플에서 불러왔는지 (고치지 않은 샘플은 최근 기록에 남기지 않음) */
+  fromSample: boolean;
 
   setText: (text: string) => void;
   setFormatOption: (option: FormatOption) => void;
   loadSample: (sampleId: string) => void;
   loadFile: (file: File) => Promise<void>;
+  /** 바이트를 불러온다. ISO 2709면 파일 모드, 아니면 텍스트로 (파일 열기·최근 기록 복원에서 사용) */
+  loadBytes: (bytes: Uint8Array, name: string) => void;
   /** 변환한 텍스트 등을 새 입력으로 불러온다 (예: ISO 2709 → KORMARC 표시 형식으로 편집) */
   loadText: (text: string, sourceLabel: string) => void;
   clear: () => void;
+  /** 입력 단계 오류 안내를 닫는다 */
+  clearInputError: () => void;
   selectField: (id: string | null, source: SelectionSource) => void;
 }
 
@@ -67,6 +75,9 @@ function parseText(text: string, option: FormatOption) {
   return { result, issues: collectIssues(result), isoBytes };
 }
 
+let sessionSeq = 0;
+const newSessionId = () => `s-${Date.now().toString(36)}-${++sessionSeq}`;
+
 const EMPTY = {
   text: "",
   file: null,
@@ -78,12 +89,14 @@ const EMPTY = {
   inputError: null,
   selectedFieldId: null,
   selectionSource: null,
+  fromSample: false,
 };
 
 export const useRecordStore = create<RecordState>((set, get) => ({
   ...EMPTY,
   formatOption: "auto",
   selectionNonce: 0,
+  sessionId: newSessionId(),
 
   setText: (text) => {
     const { formatOption, sourceLabel } = get();
@@ -108,6 +121,8 @@ export const useRecordStore = create<RecordState>((set, get) => ({
     if (!sample) return;
     set({
       ...EMPTY,
+      sessionId: newSessionId(),
+      fromSample: true,
       text: sample.text,
       formatOption: "auto",
       sourceLabel: `샘플 · ${sample.title}`,
@@ -129,14 +144,18 @@ export const useRecordStore = create<RecordState>((set, get) => ({
       set({ inputError: "파일을 읽지 못했어요." });
       return;
     }
+    get().loadBytes(bytes, file.name);
+  },
 
+  loadBytes: (bytes, name) => {
     // 바이너리(ISO 2709) → 읽기 전용 파일 모드
     if (looksLikeIso2709(bytes)) {
       const result = parseIso2709(bytes);
       set({
         ...EMPTY,
-        file: { name: file.name, size: file.size },
-        sourceLabel: file.name,
+        sessionId: newSessionId(),
+        file: { name, size: bytes.length },
+        sourceLabel: name,
         result,
         issues: collectIssues(result),
         isoBytes: bytes,
@@ -148,8 +167,9 @@ export const useRecordStore = create<RecordState>((set, get) => ({
     const text = new TextDecoder("utf-8").decode(bytes);
     set({
       ...EMPTY,
+      sessionId: newSessionId(),
       text,
-      sourceLabel: file.name,
+      sourceLabel: name,
       ...parseText(text, get().formatOption),
     });
   },
@@ -157,13 +177,16 @@ export const useRecordStore = create<RecordState>((set, get) => ({
   loadText: (text, sourceLabel) =>
     set({
       ...EMPTY,
+      sessionId: newSessionId(),
       text,
       formatOption: "auto",
       sourceLabel,
       ...parseText(text, "auto"),
     }),
 
-  clear: () => set({ ...EMPTY }),
+  clear: () => set({ ...EMPTY, sessionId: newSessionId() }),
+
+  clearInputError: () => set({ inputError: null }),
 
   selectField: (id, source) =>
     set((state) => {

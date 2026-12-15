@@ -1,11 +1,20 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { FileDigit, FolderOpen, Trash2, Upload } from "lucide-react";
+import {
+  CircleAlert,
+  FileDigit,
+  FolderOpen,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import { FORMAT_OPTIONS } from "@/core/marc/formatLabels";
 import { LEADER_ID } from "@/core/marc/constants";
 import { findIdAtOffset } from "@/core/marc/record";
 import { useRecordStore, type FormatOption } from "@/store/recordStore";
 import { ParseStatus } from "./ParseStatus";
 import { SampleButtons } from "./SampleButtons";
+import { HistoryMenu } from "./HistoryMenu";
+import { ShareButton } from "./ShareButton";
 
 const ACCEPT = ".mrc,.marc,.mrk,.txt,.dat,.iso";
 
@@ -20,6 +29,7 @@ export function InputPanel() {
   const setFormatOption = useRecordStore((s) => s.setFormatOption);
   const loadFile = useRecordStore((s) => s.loadFile);
   const clear = useRecordStore((s) => s.clear);
+  const clearInputError = useRecordStore((s) => s.clearInputError);
   const result = useRecordStore((s) => s.result);
   const selectedFieldId = useRecordStore((s) => s.selectedFieldId);
   const selectionSource = useRecordStore((s) => s.selectionSource);
@@ -107,7 +117,7 @@ export function InputPanel() {
       {/* ── 툴바 ── */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">입력</h2>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
           <label className="sr-only" htmlFor="format-option">
             입력 형식
           </label>
@@ -132,6 +142,8 @@ export function InputPanel() {
             <FolderOpen className="size-3.5" aria-hidden="true" />
             파일 열기
           </button>
+          <HistoryMenu />
+          <ShareButton />
           <button
             type="button"
             onClick={clear}
@@ -163,6 +175,25 @@ export function InputPanel() {
           <span className="font-medium text-text">{sourceLabel}</span>
           {edited && <span className="ml-1 text-grp-7">· 수정됨</span>}
         </p>
+      )}
+
+      {/* ── 입력 단계 오류 (파일 크기 초과, 손상된 공유 링크 등) ── */}
+      {inputError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-lg border border-grp-6/40 bg-grp-6/10 px-3 py-2 text-sm text-grp-6"
+        >
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <p className="flex-1">{inputError}</p>
+          <button
+            type="button"
+            onClick={clearInputError}
+            aria-label="안내 닫기"
+            className="rounded p-0.5 transition hover:bg-grp-6/15"
+          >
+            <X className="size-3.5" aria-hidden="true" />
+          </button>
+        </div>
       )}
 
       {/* ── 입력 영역: ISO 2709 파일이면 읽기 전용 카드, 아니면 텍스트 편집 ── */}
@@ -200,7 +231,6 @@ export function InputPanel() {
       )}
 
       <ParseStatus />
-      {inputError && <p className="text-xs text-grp-6">{inputError}</p>}
 
       {/* ── 드래그 중 오버레이 ── */}
       {dragging && (

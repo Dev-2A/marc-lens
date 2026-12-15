@@ -98,4 +98,34 @@ describe("recordStore", () => {
     expect(store().selectedFieldId).toBeNull();
     expect(store().result!.format).toBe("mrk");
   });
+
+  it("불러올 때마다 세션 id가 바뀌고, 고치는 동안은 그대로다", () => {
+    store().loadSample("kormarc-monograph");
+    const first = store().sessionId;
+    expect(store().fromSample).toBe(true);
+    store().setText(store().text + "\n500    ▼a주기");
+    expect(store().sessionId).toBe(first);
+    store().loadText(SAMPLE_RECORDS[2].text, "공유 링크");
+    expect(store().sessionId).not.toBe(first);
+    expect(store().fromSample).toBe(false);
+  });
+
+  it("loadBytes는 ISO 2709 바이트를 파일 모드로 연다 (최근 기록 복원)", () => {
+    const bytes = serializeIso2709(
+      parseMarcText(SAMPLE_RECORDS[0].text)!.record!,
+    ).bytes!;
+    store().loadBytes(bytes, "record.mrc");
+    expect(store().file).toEqual({ name: "record.mrc", size: bytes.length });
+    expect(store().result!.format).toBe("iso2709");
+  });
+
+  it("clearInputError는 오류 안내만 닫고 레코드는 그대로 둔다", () => {
+    store().loadSample("kormarc-monograph");
+    useRecordStore.setState({
+      inputError: "공유 링크가 손상돼서 레코드를 열지 못했어요.",
+    });
+    store().clearInputError();
+    expect(store().inputError).toBeNull();
+    expect(store().result!.record!.fields).toHaveLength(13);
+  });
 });

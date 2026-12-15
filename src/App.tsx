@@ -1,8 +1,13 @@
 import { AppHeader } from "@/components/layout/AppHeader";
 import { InputPanel } from "@/components/input/InputPanel";
 import { ResultPanel } from "@/components/result/ResultPanel";
+import { useHistoryRecorder } from "@/hooks/useHistoryRecorder";
+import { useShareLinkLoader } from "@/hooks/useShareLinkLoader";
 
 export default function App() {
+  useHistoryRecorder();
+  useShareLinkLoader();
+
   return (
     <div className="min-h-screen">
       <AppHeader />
