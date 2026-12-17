@@ -15,7 +15,7 @@ export function StructureBar({ view }: { view: IsoView }) {
       label: "리더",
       range: [0, 23],
       bytes: 24,
-      className: "bg-accent/20 text-accent",
+      className: "bg-accent/10 text-accent",
       onClick: () => selectField(LEADER_ID, "panel"),
     },
     {
@@ -23,21 +23,21 @@ export function StructureBar({ view }: { view: IsoView }) {
       label: `디렉토리 ${iso.directory.length}항목`,
       range: [24, iso.baseAddress - 1],
       bytes: iso.baseAddress - 24,
-      className: "bg-grp-2/20 text-grp-2",
+      className: "bg-grp-2/10 text-grp-2",
     },
     {
       key: "data",
       label: `데이터 ${view.record.fields.length}필드`,
       range: [iso.baseAddress, total - 2],
       bytes: dataLength,
-      className: "bg-grp-3/20 text-grp-3",
+      className: "bg-grp-3/10 text-grp-3",
     },
     {
       key: "rt",
       label: "RT",
       range: [total - 1, total - 1],
       bytes: 1,
-      className: "bg-grp-6/20 text-grp-6",
+      className: "bg-grp-6/10 text-grp-6",
     },
   ];
 
@@ -48,7 +48,7 @@ export function StructureBar({ view }: { view: IsoView }) {
           const content = (
             <>
               <span className="truncate font-semibold">{s.label}</span>
-              <span className="truncate font-mono opacity-80">{s.bytes}B</span>
+              <span className="truncate font-mono">{s.bytes}B</span>
             </>
           );
           const className = `flex min-w-10 flex-col items-center justify-center px-1 ${s.className}`;
