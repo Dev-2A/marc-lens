@@ -77,9 +77,10 @@ export function FixedFieldView({
         })}
       </div>
 
-      {/* ── 자리별 해석표 ── */}
+      {/* ── 자리별 해석표 ──
+          넓은 화면: 4칸 표 / 좁은 화면(sm 미만): 한 행을 두 줄로 (자리·요소·값 → 아래에 풀이) */}
       <table className="w-full text-sm">
-        <thead>
+        <thead className="hidden sm:table-header-group">
           <tr className="border-b border-border text-left text-xs text-muted">
             <th className="w-16 py-1 font-medium">자리</th>
             <th className="w-40 py-1 font-medium">요소</th>
@@ -93,14 +94,20 @@ export function FixedFieldView({
               key={r.start}
               onMouseEnter={() => setHovered(i)}
               onMouseLeave={() => setHovered(null)}
-              className={`border-b border-border/60 align-top transition ${hovered === i ? "bg-accent-soft" : ""}`}
+              className={`grid grid-cols-[3.5rem_minmax(0,1fr)_auto] gap-x-2 border-b border-border/60 py-1.5 align-top transition sm:table-row sm:py-0 ${
+                hovered === i ? "bg-accent-soft" : ""
+              }`}
             >
-              <td className="py-1.5 font-mono text-xs text-muted">{pos(r)}</td>
-              <td className="py-1.5">{r.name}</td>
-              <td className="py-1.5 font-mono whitespace-pre">
+              <td className="font-mono text-xs text-muted sm:py-1.5">
+                {pos(r)}
+              </td>
+              <td className="sm:py-1.5">{r.name}</td>
+              <td className="font-mono whitespace-pre sm:py-1.5">
                 {r.value.replaceAll(" ", VISIBLE_BLANK)}
               </td>
-              <td className={`py-1.5 ${STATUS_TEXT[r.status]}`}>
+              <td
+                className={`col-start-2 col-end-4 mt-0.5 sm:mt-0 sm:py-1.5 ${STATUS_TEXT[r.status]}`}
+              >
                 {r.meaning}
                 {r.note && (
                   <p className="mt-0.5 text-xs text-muted">{r.note}</p>
