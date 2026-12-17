@@ -66,7 +66,12 @@ export function InputPanel() {
     // 모바일(좁은 화면)에서는 포커스를 옮기면 키보드가 올라와서 넓은 화면에서만 연동
     if (!window.matchMedia("(min-width: 1024px)").matches) return;
 
-    textarea.focus({ preventScroll: true });
+    // 키보드로 고른 경우(트리에서 Enter 등)에는 포커스를 원래 자리에 남겨 둔다.
+    // 입력창으로 포커스를 뺏으면 키보드 사용자가 트리에서 위치를 잃기 때문.
+    const keyboardOrigin =
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement.matches(":focus-visible");
+    if (!keyboardOrigin) textarea.focus({ preventScroll: true });
     textarea.setSelectionRange(span.start, span.end);
     const lineIndex =
       textarea.value.slice(0, span.start).split("\n").length - 1;

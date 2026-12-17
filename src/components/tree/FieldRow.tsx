@@ -20,6 +20,8 @@ interface Props {
   strict: boolean;
   /** 이 필드에 걸린 가장 심각한 문제 (없으면 undefined) */
   issueSeverity?: IssueSeverity;
+  /** 트리에서 Tab으로 들어올 때 포커스를 받을 행인지 (트리 전체에서 한 행만 true) */
+  tabbable: boolean;
   onSelect: () => void;
   onToggle: () => void;
 }
@@ -138,6 +140,7 @@ export function FieldRow({
   expanded,
   strict,
   issueSeverity,
+  tabbable,
   onSelect,
   onToggle,
 }: Props) {
@@ -160,6 +163,7 @@ export function FieldRow({
             onClick={onToggle}
             aria-expanded={expanded}
             aria-label={`${field.tag} 필드 ${expanded ? "접기" : "펼치기"}`}
+            tabIndex={-1}
             className="mt-0.5 rounded p-0.5 text-muted hover:text-text"
           >
             <ChevronRight
@@ -178,7 +182,10 @@ export function FieldRow({
           <button
             type="button"
             onClick={onSelect}
+            data-row-button
+            tabIndex={tabbable ? 0 : -1}
             aria-current={selected ? "true" : undefined}
+            aria-expanded={isData ? expanded : undefined}
             className={`w-9 text-left font-mono text-sm font-bold ${group.textClass} ${def ? "" : "underline decoration-dotted"}`}
           >
             {field.tag}

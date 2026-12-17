@@ -58,6 +58,9 @@ export function HexDump({ view, map }: { view: IsoView; map: ByteMap }) {
     <div>
       <div
         ref={containerRef}
+        tabIndex={0}
+        role="region"
+        aria-label="16진수 덤프"
         className="relative max-h-96 overflow-auto rounded-lg border border-border bg-bg p-2 font-mono text-xs leading-6"
       >
         {Array.from({ length: rowCount }, (_, r) => {

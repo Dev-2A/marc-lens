@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+} from "react";
 import { ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import { LEADER_ID } from "@/core/marc/constants";
 import { FIELD_GROUPS, getFieldGroup } from "@/core/marc/fieldGroups";
@@ -10,6 +17,7 @@ import type {
 import { SEVERITY_ORDER } from "@/core/marc/formatLabels";
 import { inferStandard } from "@/core/marc/record";
 import { useRecordStore } from "@/store/recordStore";
+import { scrollBehavior } from "@/lib/motion";
 import { KORMARC_SOURCE } from "@/core/dictionary";
 import { VisibleText } from "@/components/common/VisibleText";
 import { FieldRow } from "./FieldRow";
@@ -32,6 +40,8 @@ export function RecordTree({
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   /** 보이게 할 그룹 (비어 있으면 전체) */
   const [activeGroups, setActiveGroups] = useState<Set<number>>(new Set());
+  /** 키보드 포커스가 마지막으로 머문 행 (Tab으로 트리에 다시 들어오면 여기로) */
+  const [focusedId, setFocusedId] = useState<string | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const standard = inferStandard(record, format);
 
@@ -67,12 +77,22 @@ export function RecordTree({
   const allCollapsed =
     dataFieldIds.length > 0 && dataFieldIds.every((id) => collapsed.has(id));
 
+  // Tab으로 들어올 행: 마지막 포커스 행 → 선택된 행 → 첫 행 (지금 보이는 행 중에서)
+  const visibleIds = [
+    ...(activeGroups.size === 0 ? [LEADER_ID] : []),
+    ...visibleFields.map((f) => f.id),
+  ];
+  const tabbableId =
+    [focusedId, selectedFieldId].find(
+      (id) => id !== null && visibleIds.includes(id),
+    ) ?? visibleIds[0];
+
   // 트리 밖(입력창·문제 목록·구조 뷰)에서 선택이 바뀌면 트리에서 그 필드가 보이도록 스크롤
   useEffect(() => {
     if (selectionSource === "tree" || !selectedFieldId) return;
     listRef.current
       ?.querySelector(`[data-field-id="${selectedFieldId}"]`)
-      ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      ?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
   }, [selectedFieldId, selectionSource, selectionNonce]);
 
   const toggleGroup = (digit: number) =>
@@ -91,12 +111,55 @@ export function RecordTree({
       return next;
     });
 
+  const onListFocus = (e: FocusEvent<HTMLUListElement>) => {
+    const id = (e.target as HTMLElement)
+      .closest("[data-field-id]")
+      ?.getAttribute("data-field-id");
+    if (id) setFocusedId(id);
+  };
+
+  /**
+   * 트리 키보드 조작
+   * ↑ ↓ 이웃 행 · Home End 처음·끝 행 · → 펼치기 · ← 접기 · Enter/Space 선택(버튼 기본 동작)
+   */
+  const onListKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
+    const rows = Array.from(
+      e.currentTarget.querySelectorAll<HTMLButtonElement>("[data-row-button]"),
+    );
+    const index = rows.indexOf(document.activeElement as HTMLButtonElement);
+    if (index < 0) return;
+    const id = rows[index]
+      .closest("[data-field-id]")
+      ?.getAttribute("data-field-id");
+
+    const moves: Record<string, number> = {
+      ArrowDown: index + 1,
+      ArrowUp: index - 1,
+      Home: 0,
+      End: rows.length - 1,
+    };
+    if (e.key in moves) {
+      e.preventDefault();
+      rows[Math.min(Math.max(moves[e.key], 0), rows.length - 1)].focus();
+      return;
+    }
+    if (
+      (e.key === "ArrowRight" || e.key === "ArrowLeft") &&
+      id &&
+      dataFieldIds.includes(id)
+    ) {
+      e.preventDefault();
+      const shouldCollapse = e.key === "ArrowLeft";
+      if (collapsed.has(id) !== shouldCollapse) toggleField(id);
+    }
+  };
+
   return (
     <section
       aria-label="레코드 트리"
       className="rounded-2xl border border-border bg-surface p-4"
     >
-      {/* ── 머리: 제목 + 표준 배지 + 모두 펼치기/접기 ── */}
+      {/* ── 머리: 제목 + 모두 펼치기/접기 ── */}
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h3 className="text-sm font-semibold">레코드 트리</h3>
@@ -169,7 +232,14 @@ export function RecordTree({
         })}
       </div>
 
-      <ul ref={listRef} className="space-y-1">
+      <ul
+        ref={listRef}
+        aria-label="필드 목록"
+        aria-describedby="tree-keys-hint"
+        onFocus={onListFocus}
+        onKeyDown={onListKeyDown}
+        className="space-y-1"
+      >
         {/* ── 리더 ── */}
         {activeGroups.size === 0 && (
           <li
@@ -183,6 +253,8 @@ export function RecordTree({
             <button
               type="button"
               onClick={() => selectField(LEADER_ID, "tree")}
+              data-row-button
+              tabIndex={tabbableId === LEADER_ID ? 0 : -1}
               aria-current={selectedFieldId === LEADER_ID ? "true" : undefined}
               className="flex w-full items-start gap-2 py-1.5 pr-2 pl-7 text-left"
             >
@@ -190,7 +262,10 @@ export function RecordTree({
                 LDR
               </span>
               <IssueDot severity={severityByField.get(LEADER_ID)} />
-              <VisibleText value={record.leader.raw} className="text-sm" />
+              <VisibleText
+                value={record.leader.raw}
+                className="block min-w-0 overflow-x-auto text-sm"
+              />
             </button>
           </li>
         )}
@@ -204,6 +279,7 @@ export function RecordTree({
             expanded={!collapsed.has(field.id)}
             strict={standard === "KORMARC"}
             issueSeverity={severityByField.get(field.id)}
+            tabbable={tabbableId === field.id}
             onSelect={() => selectField(field.id, "tree")}
             onToggle={() => toggleField(field.id)}
           />
@@ -221,6 +297,11 @@ export function RecordTree({
           {KORMARC_SOURCE.publisher} 「{KORMARC_SOURCE.title}」
         </a>
         {" · "}태그·지시기호에 마우스를 올리면 설명이 나와요
+      </p>
+      <p id="tree-keys-hint" className="mt-1 text-xs text-muted">
+        키보드: <kbd className="font-mono">↑↓</kbd> 이동 ·{" "}
+        <kbd className="font-mono">←→</kbd> 접기/펼치기 ·{" "}
+        <kbd className="font-mono">Enter</kbd> 선택
       </p>
     </section>
   );

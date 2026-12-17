@@ -13,7 +13,12 @@ export function DirectoryTable({ view }: { view: IsoView }) {
   const iso = view.record.iso!;
 
   return (
-    <div className="max-h-80 overflow-auto rounded-lg border border-border">
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label="디렉토리 표"
+      className="max-h-80 overflow-auto rounded-lg border border-border"
+    >
       <table className="w-full text-sm">
         <thead className="sticky top-0 bg-surface">
           <tr className="border-b border-border text-left text-xs text-muted">
