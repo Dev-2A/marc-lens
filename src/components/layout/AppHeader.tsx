@@ -1,5 +1,6 @@
 import { Moon, ScanSearch, Sun } from "lucide-react";
 import { useUiStore } from "@/store/uiStore";
+import { APP_VERSION, RELEASE_URL } from "@/lib/appInfo";
 
 export function AppHeader() {
   const theme = useUiStore((s) => s.theme);
@@ -14,9 +15,15 @@ export function AppHeader() {
           <span className="hidden text-sm text-muted sm:inline">
             서지 레코드 시각화 도구
           </span>
-          <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">
-            v0.1.0-dev
-          </span>
+          <a
+            href={RELEASE_URL}
+            target="_blank"
+            rel="noreferrer"
+            title="이 버전의 변경 사항 보기"
+            className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent transition hover:underline"
+          >
+            v{APP_VERSION}
+          </a>
         </div>
         <button
           type="button"
